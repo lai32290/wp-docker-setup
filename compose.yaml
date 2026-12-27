@@ -1,0 +1,61 @@
+# Uso: podman compose up -d
+# WordPress: http://localhost:8000 | phpMyAdmin: http://localhost:8080 | Mailpit: http://localhost:8025
+services:
+  db:
+    image: docker.io/library/mariadb:12.3
+    volumes:
+      - db_data:/var/lib/mysql
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: wordpress
+    networks:
+      - back
+
+  wordpress:
+    depends_on:
+      - db
+      - mailpit
+    image: docker.io/library/wordpress:7.2.0-php8.6-apache
+    user: "0:0"  # apache precisa de root para abrir a porta 80 e depois troca para www-data
+    userns_mode: keep-id:uid=33,gid=33  # www-data do container = seu usuário no host
+    restart: always
+    volumes:
+      - ./wp-content:/var/www/html/wp-content:z
+      - ./uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro,z
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: root
+      WORDPRESS_DB_PASSWORD: root
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DEBUG: 1
+    ports:
+      - 127.0.0.1:8000:80
+    networks:
+      - back
+
+  phpmyadmin:
+    depends_on:
+      - db
+    image: docker.io/library/phpmyadmin:latest
+    restart: always
+    ports:
+      - 127.0.0.1:8080:80
+    environment:
+      PMA_HOST: db
+      MYSQL_ROOT_PASSWORD: root
+    networks:
+      - back
+
+  # No plugin de SMTP: host mailpit, porta 1025, sem criptografia e sem autenticação.
+  mailpit:
+    image: docker.io/axllent/mailpit:latest
+    restart: always
+    ports:
+      - 127.0.0.1:8025:8025
+    networks:
+      - back
+
+networks:
+  back:
+volumes:
+  db_data:
