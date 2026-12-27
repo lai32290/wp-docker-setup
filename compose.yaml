@@ -22,10 +22,6 @@ services:
     volumes:
       - ./wp-content:/var/www/html/wp-content:z
       - ./uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro,z
-      # A imagem do WordPress não tem sendmail; o uploads.ini usa o do Mailpit.
-      - type: image
-        source: docker.io/axllent/mailpit:latest
-        target: /mailpit
     environment:
       WORDPRESS_DB_HOST: db:3306
       WORDPRESS_DB_USER: root
@@ -50,6 +46,7 @@ services:
     networks:
       - back
 
+  # No plugin de SMTP: host mailpit, porta 1025, sem criptografia e sem autenticação.
   mailpit:
     image: docker.io/axllent/mailpit:latest
     restart: always
